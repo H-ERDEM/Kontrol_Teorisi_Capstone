@@ -12,7 +12,9 @@
 \usepackage{fvextra}
 \usepackage{titlesec}
 \usepackage{fancyhdr}
-\usepackage[hidelinks,unicode]{hyperref}
+\usepackage[unicode,colorlinks=true,urlcolor=blue!60!black,linkcolor=black,citecolor=black]{hyperref}
+\newcommand{\simurl}{\href{https://h-erdem.github.io/Kontrol_Teorisi_Capstone/}{\nolinkurl{h-erdem.github.io/Kontrol_Teorisi_Capstone}}}
+\newcommand{\repourl}{\href{https://github.com/H-ERDEM/Kontrol_Teorisi_Capstone}{\nolinkurl{github.com/H-ERDEM/Kontrol_Teorisi_Capstone}}}
 
 \definecolor{kod}{HTML}{F5F7FB}
 \definecolor{cerceve}{HTML}{C9D1E0}
@@ -60,6 +62,8 @@ Yöntem & Euler İleri sonlu-farklar \\
 Programlama dili & Python 3 (NumPy, Matplotlib) \\
 Ders & Kontrol Teorisi, Güz 2026 \\
 Öğrenci & Hayrunnisa Büşra Erdem, 02230201006 \\
+Etkileşimli simülatör & \simurl \\
+GitHub deposu & \repourl \\
 \bottomrule
 \end{tabularx}
 \vfill
@@ -79,6 +83,8 @@ Sistem LTI durum uzayı modellemesine iki sebeple uygundur:
 \end{itemize}
 
 Böylece derste DC motor, kütle-yay gibi sistemler için kullanılan $\dot{x} = Ax + Bu$ yapısı, özdeğer tabanlı kararlılık analizi ve sonlu-farklar çözümü, aynen bir kuantum sistemine uygulanabilmektedir.
+
+Çalışmanın tüm dosyaları (Python kodu, rapor kaynağı ve şekiller) \repourl{} adresindeki GitHub deposunda yer almaktadır. Parametrelerin canlı olarak değiştirilebildiği etkileşimli simülatöre \simurl{} adresinden ulaşılabilir.
 
 % ----------------------------------------------------------------- 2
 \section{2. Sistem Modeli ve Fiziksel Bağıntılar}
@@ -291,7 +297,7 @@ Analitik denge & $x_{ss} = [0{,}116995;\ -0{,}031034;\ 0{,}025045]^{T}$ \\
 % ----------------------------------------------------------------- 5
 \section{5. Python Kodu}
 
-Aşağıdaki kod Python 3 ile doğrudan çalışır. Yalnızca NumPy ve Matplotlib kullanır ve çalıştığı klasöre \texttt{kubit\_bloch\_euler.png} grafik dosyasını kaydeder. Euler döngüsü ve kararlılık analizi dışında, sonuçları doğrulamak için özdeğer ayrışımıyla hesaplanan tam çözüm de referans olarak eklenmiştir. Kod, çalıştırılan \texttt{kubit\_bloch\_euler.py} dosyasından birebir alınmıştır.
+Aşağıdaki kod Python 3 ile doğrudan çalışır. Yalnızca NumPy ve Matplotlib kullanır ve çalıştığı klasöre \texttt{kubit\_bloch\_euler.png} grafik dosyasını kaydeder. Euler döngüsü ve kararlılık analizi dışında, sonuçları doğrulamak için özdeğer ayrışımıyla hesaplanan tam çözüm de referans olarak eklenmiştir. Kod, çalıştırılan \texttt{kubit\_bloch\_euler.py} dosyasından birebir alınmıştır ve GitHub deposunda \texttt{kod/} klasöründe bulunmaktadır: \repourl.
 
 \VerbatimInput{../kod/kubit_bloch_euler.py}
 
@@ -378,7 +384,7 @@ Tablodan üç sonuç çıkar:
 
 $\Delta t = 0{,}001\us$'de bile en büyük norm 1,0002'dir. Tam çözümün en büyük normu ise tam olarak 1'dir. Bu fark, Euler'in birinci mertebe yöntem olmasının kaçınılmaz sonucudur ve $\Delta t$ küçültüldükçe sıfıra yaklaşır. İhlal eşiği bu nedenle 1,001 olarak alınmıştır. Euler ile tam çözüm arasındaki en büyük mutlak fark $1{,}4\cdot 10^{-2}$'dir. Bu fark esas olarak ilk salınımlarda biriken sönüm ve faz hatasından gelir.
 
-Aynı ihlal, ödeve eşlik eden etkileşimli simülatörde de gözlenmiştir (Şekil 2). Simülatörde $\Delta t = 0{,}03\us$ seçilip simülasyon $80\us$ boyunca çalıştırıldığında norm $4{,}66$'ya ulaşır ve uyarılmış seviye olasılığı $P(\ket{1}) = -0{,}585$ gibi fiziksel olarak anlamsız bir değer alır.
+Aynı ihlal, ödeve eşlik eden etkileşimli simülatörde de gözlenmiştir (Şekil 2). Simülatör \simurl{} adresinde çalışmaktadır. Simülatörde $\Delta t = 0{,}03\us$ seçilip simülasyon $80\us$ boyunca çalıştırıldığında norm $4{,}66$'ya ulaşır ve uyarılmış seviye olasılığı $P(\ket{1}) = -0{,}585$ gibi fiziksel olarak anlamsız bir değer alır.
 
 \begin{figure}[H]
 \centering
@@ -407,6 +413,7 @@ Aynı ihlal, ödeve eşlik eden etkileşimli simülatörde de gözlenmiştir (Ş
 \item Allen, L. ve Eberly, J. H. (1975). \textit{Optical Resonance and Two-Level Atoms}. Wiley.
 \item Chapra, S. C. ve Canale, R. P. (2015). \textit{Numerical Methods for Engineers} (7. baskı). McGraw-Hill.
 \item University of Michigan, Carnegie Mellon University ve University of Detroit Mercy. \textit{Control Tutorials for MATLAB and Simulink: System Analysis}. \url{https://ctms.engin.umich.edu/CTMS/index.php?example=Introduction&section=SystemAnalysis}
+\item Erdem, H. B. (2026). \textit{Kontrol Teorisi Capstone: Sönümlü tek kübit için LTI modelleme ve Euler İleri simülasyonu} [GitHub deposu ve etkileşimli simülatör]. \url{https://github.com/H-ERDEM/Kontrol_Teorisi_Capstone}; \url{https://h-erdem.github.io/Kontrol_Teorisi_Capstone/}
 \item Kontrol Teorisi ders notları, Güz 2026: Ders Notu 2 (Mühendislikte Sistemler ve Sistem Modelleme), Ders Notu 3 (LZD Sistemlerde Matematiksel Modelleme), Ders Notu 4 (Laplace Dönüşümü ve Transfer Fonksiyonu).
 \end{enumerate}
 

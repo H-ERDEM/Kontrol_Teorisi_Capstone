@@ -2,7 +2,7 @@
 
 Sönümlü bir tek kübit (iki seviyeli kuantum sistem), lineer Bloch denklemleriyle 3. dereceden, gerçel katsayılı bir LTI durum uzayı modeli olarak kurulmuş ve Euler İleri (sonlu-farklar) yöntemiyle Python'da simüle edilmiştir.
 
-**Etkileşimli simülatör:** https://h-erdem.github.io/Kontrol_Teorisi_Capstone/
+**Etkileşimli simülatör:** [https://h-erdem.github.io/Kontrol_Teorisi_Capstone/](https://h-erdem.github.io/Kontrol_Teorisi_Capstone/)
 
 **Rapor (PDF):** [rapor/Kontrol_Teorisi_Donem_Odevi_Hayrunnisa_Busra_Erdem.pdf](rapor/Kontrol_Teorisi_Donem_Odevi_Hayrunnisa_Busra_Erdem.pdf)
 

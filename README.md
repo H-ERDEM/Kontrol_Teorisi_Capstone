@@ -10,13 +10,13 @@ Kontrol Teorisi (Güz 2026) dönem ödevi. Sönümlü bir tek kübit (iki seviye
 
 | | Bağlantı |
 | --- | --- |
-| 🌐 **Etkileşimli simülatör** | [h-erdem.github.io/Kontrol_Teorisi_Capstone](https://h-erdem.github.io/Kontrol_Teorisi_Capstone/) |
-| 📄 **Rapor (PDF)** | [Kontrol_Teorisi_Donem_Odevi_Hayrunnisa_Busra_Erdem.pdf](rapor/Kontrol_Teorisi_Donem_Odevi_Hayrunnisa_Busra_Erdem.pdf) |
-| 🐍 **Python kodu** | [kod/kubit_bloch_euler.py](kod/kubit_bloch_euler.py) |
+| **Etkileşimli simülatör** | [h-erdem.github.io/Kontrol_Teorisi_Capstone](https://h-erdem.github.io/Kontrol_Teorisi_Capstone/) |
+| **Rapor (PDF)** | [Kontrol_Teorisi_Donem_Odevi_Hayrunnisa_Busra_Erdem.pdf](rapor/Kontrol_Teorisi_Donem_Odevi_Hayrunnisa_Busra_Erdem.pdf) |
+| **Python kodu** | [kod/kubit_bloch_euler.py](kod/kubit_bloch_euler.py) |
 
 ---
 
-## 🔄 Proje Akışı
+## Proje Akışı
 
 ```text
                +-------------------------------------------+
@@ -52,7 +52,7 @@ Kontrol Teorisi (Güz 2026) dönem ödevi. Sönümlü bir tek kübit (iki seviye
 
 ---
 
-## 🧮 Model
+## Model
 
 Durum vektörü Bloch vektörüdür: **x = [⟨σx⟩, ⟨σy⟩, ⟨σz⟩]ᵀ**. Giriş, sistemi dengeye çeken termal polarizasyondur (u = z_eq), çıkış ise popülasyon farkıdır (y = ⟨σz⟩).
 
@@ -77,7 +77,7 @@ A = ⎢   Δ    −1/T₂   −Ω    ⎥ ,  B = ⎢  0   ⎥ ,  C = [0 0 1] ,  D
 
 ---
 
-## 🚀 Hızlı Başlangıç
+## Hızlı Başlangıç
 
 ### 1. Kurulum
 ```bash
@@ -104,7 +104,7 @@ xelatex rapor.tex && xelatex rapor.tex
 
 ---
 
-## 📊 Sonuçlar
+## Sonuçlar
 
 | Ölçüt | Değer |
 | --- | --- |
@@ -119,16 +119,16 @@ xelatex rapor.tex && xelatex rapor.tex
 
 | Δt (μs) | max ∣1 + λΔt∣ | Euler kararlı mı? | max ‖x‖ | Sonuç |
 | --- | --- | --- | --- | --- |
-| 0,001 | 0,9999 | Evet | 1,0002 | ✅ Geçerli |
-| 0,01 | 0,9992 | Evet | 1,0070 | ⚠️ Geçici fiziksel ihlal |
-| 0,02 | 0,9994 | Evet | 1,0204 | ⚠️ Geçici ihlal, sönüm 4 kat yavaş |
-| 0,03 | 1,0006 | Hayır | 2,1685 | ❌ Iraksama |
+| 0,001 | 0,9999 | Evet | 1,0002 | Geçerli |
+| 0,01 | 0,9992 | Evet | 1,0070 | Geçici fiziksel ihlal |
+| 0,02 | 0,9994 | Evet | 1,0204 | Geçici ihlal, sönüm 4 kat yavaş |
+| 0,03 | 1,0006 | Hayır | 2,1685 | Iraksama |
 
 ![Simülasyon sonuçları](kod/kubit_bloch_euler.png)
 
 ---
 
-## 🔑 Öne Çıkan Bulgular
+## Öne Çıkan Bulgular
 
 1. **Doğrusallık yaklaşık değil, kesindir.** Lindblad ana denklemi yoğunluk matrisinde doğrusal olduğu için Bloch denklemleri de doğrusaldır; dönen çerçevede A matrisi gerçel ve sabittir.
 2. **Sayısal kararlılık fiziksel geçerliliği garanti etmez.** Δt = 0,01 ve 0,02 μs'de Euler İleri kararlıdır ve doğru dengeye gider, ama ilk adımlarda Bloch vektörünün normu 1'i aşar. Bu, olasılıkların negatif çıkması demektir.
@@ -137,7 +137,7 @@ xelatex rapor.tex && xelatex rapor.tex
 
 ---
 
-## 🌐 Etkileşimli Simülatör
+## Etkileşimli Simülatör
 
 [`index.html`](index.html), dış kütüphane kullanmayan tek dosyalık bir web uygulamasıdır:
 
@@ -150,7 +150,7 @@ xelatex rapor.tex && xelatex rapor.tex
 
 ---
 
-## 🗂️ Klasör Yapısı
+## Klasör Yapısı
 
 ```text
 Kontrol_Teorisi_Capstone/
@@ -170,7 +170,7 @@ Kontrol_Teorisi_Capstone/
 
 ---
 
-## ⚠️ Sınırlılıklar ve Geliştirme Önerileri
+## Sınırlılıklar ve Geliştirme Önerileri
 
 1. **Sabit sürücü:** Ω ve Δ sabit alındığı için model LTI'dır. Kübit kapılarında kullanılan zamanla değişen darbeler (ör. Gauss π darbesi) bu çerçevenin dışındadır ve zamanla değişen (LTV) bir model gerektirir.
 2. **Birinci mertebe yöntem:** Euler İleri normu korumaz. Uzun simülasyonlar için 4. mertebe Runge-Kutta veya tam ayrıklaştırma `x[k+1] = e^(AΔt) x[k] + …` daha uygundur.
@@ -178,7 +178,7 @@ Kontrol_Teorisi_Capstone/
 
 ---
 
-## 📚 Kaynaklar
+## Kaynaklar
 
 - Ogata, K. (2010). *Modern Control Engineering* (5. baskı). Prentice Hall.
 - Nise, N. S. (2019). *Control Systems Engineering* (8. baskı). Wiley.
@@ -190,7 +190,7 @@ Kaynakların tam listesi raporun 8. bölümündedir.
 
 ---
 
-## 👤 Geliştirici
+## Geliştirici
 
 **Hayrunnisa Büşra ERDEM**
 

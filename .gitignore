@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+rapor/*.aux
+rapor/*.log
+rapor/*.out
+rapor/rapor.pdf
+.DS_Store

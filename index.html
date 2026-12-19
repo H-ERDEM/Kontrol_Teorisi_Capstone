@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sönümlü Tek Kübit — Euler İleri Simülatörü</title>
+<style>
+  :root{
+    --bg:#0f1420; --bg2:#151c2c; --card:#1a2235; --card2:#202a40; --line:#2c3854;
+    --ink:#e8ecf5; --ink2:#a9b3c9; --ink3:#7d88a1;
+    --x1:#4f9dff; --x2:#ff9f43; --x3:#3fd08a; --norm:#ff5d73; --ref:#cfd6e6;
+    --acc:#8b7bff; --ok:#33c27f; --warn:#ffb020; --bad:#ff4d5e;
+    --rot:#a78bfa; --damp:#fb923c; --inp:#38bdf8;
+    --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  body.light{
+    --bg:#f3f5fa; --bg2:#e9edf6; --card:#ffffff; --card2:#f6f8fc; --line:#dde3ee;
+    --ink:#1b2333; --ink2:#4d5870; --ink3:#7a8499;
+    --ref:#3b4252; --shadow:0 8px 24px rgba(30,40,70,.10);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.5;transition:background .25s,color .25s}
+  .wrap{max-width:1280px;margin:0 auto;padding:24px 20px 60px}
+  header.hero{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:22px}
+  .eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);font-weight:700}
+  h1{font-size:30px;line-height:1.15;margin:6px 0 8px;font-weight:750}
+  .lead{color:var(--ink2);max-width:760px;margin:0}
+  .btn{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 14px;font-size:14px;font-weight:600;cursor:pointer;transition:transform .08s,background .2s,border-color .2s}
+  .btn:hover{border-color:var(--acc)}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+  .btn.sm{padding:5px 10px;font-size:12.5px}
+  .btn.on{border-color:var(--acc);color:var(--acc)}
+  .grid{display:grid;grid-template-columns:300px 1fr 340px;gap:18px;align-items:start}
+  @media (max-width:1100px){.grid{grid-template-columns:1fr 1fr}.grid .sphere-card{grid-column:1 / -1;order:-1}}
+  @media (max-width:720px){.grid{grid-template-columns:1fr}h1{font-size:24px}header.hero{flex-direction:column}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+  .card h2{font-size:15px;margin:0 0 12px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .card h2 .dot{width:8px;height:8px;border-radius:50%;background:var(--acc)}
+  .ctl{margin-bottom:14px}
+  .ctl label{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2);margin-bottom:4px}
+  .ctl label b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .ctl .hint{font-size:11.5px;color:var(--ink3);margin-top:2px}
+  input[type=range]{width:100%;accent-color:var(--acc)}
+  .presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .sphere-card{display:flex;flex-direction:column}
+  .sphere-wrap{position:relative;height:470px}
+  @media (max-width:720px){.sphere-wrap{height:380px}}
+  #sphere{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+  #sphere:active{cursor:grabbing}
+  .overlay-badge{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:12.5px;font-weight:700;border:1px solid}
+  .pill.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 50%,transparent);background:color-mix(in srgb,var(--ok) 12%,transparent)}
+  .pill.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 50%,transparent);background:color-mix(in srgb,var(--warn) 12%,transparent)}
+  .pill.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 60%,transparent);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+  .pill.bad.pulse{animation:pulse 1.2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,77,94,.45)}50%{box-shadow:0 0 0 7px rgba(255,77,94,0)}}
+  .player{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+  .player input[type=range]{flex:1;min-width:140px}
+  .tread{font-variant-numeric:tabular-nums;font-size:13px;color:var(--ink2);min-width:120px;text-align:right}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);margin-top:6px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .sw{width:14px;height:3px;border-radius:2px;display:inline-block}
+  .stats{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:12.5px}
+  .stats .k{color:var(--ink2);white-space:nowrap}
+  .stats .v{font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
+  .divider{height:1px;background:var(--line);margin:12px 0}
+  .alert{border-radius:12px;padding:12px 14px;font-size:13px;margin-top:12px;border:1px solid}
+  .alert.bad{background:color-mix(in srgb,var(--bad) 11%,transparent);border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
+  .alert.ok{background:color-mix(in srgb,var(--ok) 10%,transparent);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+  .alert.warn{background:color-mix(in srgb,var(--warn) 10%,transparent);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+  .alert strong{display:block;margin-bottom:3px}
+  .plots{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+  @media (max-width:900px){.plots{grid-template-columns:1fr}}
+  .plot{width:100%;height:260px;display:block}
+  section.how{margin-top:30px}
+  section.how > h2{font-size:22px;margin:0 0 4px}
+  section.how > p{color:var(--ink2);margin:0 0 16px}
+  .how-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+  @media (max-width:900px){.how-grid{grid-template-columns:1fr}}
+  .step-no{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--acc);color:#fff;font-size:13px;font-weight:800}
+  .mat-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+  .mat{display:inline-grid;gap:4px 6px;padding:6px 10px;border-left:2px solid var(--ink3);border-right:2px solid var(--ink3);border-radius:6px}
+  .mat.c3{grid-template-columns:repeat(3,auto)}
+  .mat.c1{grid-template-columns:auto}
+  .cell{padding:3px 7px;border-radius:6px;text-align:center;font-variant-numeric:tabular-nums;min-width:56px}
+  .cell.rot{background:color-mix(in srgb,var(--rot) 22%,transparent);color:var(--rot);font-weight:700}
+  .cell.damp{background:color-mix(in srgb,var(--damp) 22%,transparent);color:var(--damp);font-weight:700}
+  .cell.inp{background:color-mix(in srgb,var(--inp) 22%,transparent);color:var(--inp);font-weight:700}
+  .cell.zero{color:var(--ink3)}
+  .keychips{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--ink2)}
+  .keychips span{display:inline-flex;align-items:center;gap:6px}
+  .keychips i{width:12px;height:12px;border-radius:3px;display:inline-block}
+  .flow{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+  .blk{flex:1;min-width:110px;border-radius:12px;padding:10px 12px;font-size:13px;border:1px solid var(--line);background:var(--card2)}
+  .blk b{display:block;font-size:12px;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+  .blk code{font-size:13.5px;font-weight:700}
+  .blk.a{border-color:color-mix(in srgb,var(--x1) 55%,transparent)}
+  .blk.b{border-color:color-mix(in srgb,var(--acc) 55%,transparent)}
+  .blk.c{border-color:color-mix(in srgb,var(--x3) 55%,transparent)}
+  .arrow{display:grid;place-items:center;color:var(--ink3);font-size:20px}
+  .how p,.how li{font-size:14px;color:var(--ink2)}
+  .how code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink)}
+  .eq{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13.5px;color:var(--ink);overflow-x:auto;white-space:nowrap}
+  footer{margin-top:34px;color:var(--ink3);font-size:12.5px;text-align:center}
+  .note{font-size:11.5px;color:var(--warn);margin-top:3px;min-height:1em}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div>
+      <div class="eyebrow">Kontrol Teorisi · Dönem Ödevi · Etkileşimli Simülatör</div>
+      <h1>Sönümlü Tek Kübit: Bloch Denklemleri ve Euler İleri</h1>
+      <p class="lead">Kübitin durumu, Bloch küresi içindeki bir vektördür. Sürücü alan vektörü döndürür, T₁ ve T₂ onu sönümler. Bu sistem gerçel katsayılı, 3. dereceden bir LTI modeldir: <b>ẋ = Ax + Bu</b>. Parametreleri değiştirin ve özellikle <b>Δt</b>'yi büyütüp Euler İleri yönteminin vektörü kürenin dışına nasıl ittiğini izleyin.</p>
+    </div>
+    <button class="btn" id="themeBtn" title="Tema değiştir">☀️ Açık tema</button>
+  </header>
+
+  <div class="grid">
+    <!-- KONTROLLER -->
+    <div class="card">
+      <h2><span class="dot"></span>Parametreler</h2>
+
+      <div class="ctl">
+        <label>T₁ (enerji gevşemesi) <b id="T1v"></b></label>
+        <input type="range" id="T1" min="1" max="50" step="0.5" value="10">
+        <div class="hint">Kübitin enerjisini ortama verme süresi.</div>
+      </div>
+
+      <div class="ctl">
+        <label>T₂ (faz bozulması) <b id="T2v"></b></label>
+        <input type="range" id="T2" min="0.5" max="100" step="0.5" value="6">
+        <div class="note" id="T2note"></div>
+      </div>
+
+      <div class="ctl">
+        <label>Rabi frekansı Ω/2π <b id="Omv"></b></label>
+        <input type="range" id="Om" min="0" max="2" step="0.01" value="0.5">
+        <div class="hint">Sürücü alanın şiddeti. Vektörü x ekseni etrafında döndürür.</div>
+      </div>
+
+      <div class="ctl">
+        <label>Ayar kayması Δ/2π <b id="Dev"></b></label>
+        <input type="range" id="De" min="-1" max="1" step="0.01" value="0.1">
+        <div class="hint">Sürücü ile kübit frekans farkı. Vektörü z ekseni etrafında döndürür.</div>
+      </div>
+
+      <div class="ctl">
+        <label>Zaman adımı Δt <b id="dtv"></b></label>
+        <input type="range" id="dt" min="0" max="1000" step="1" value="0">
+        <div class="presets">
+          <button class="btn sm" data-dt="0.001">0,001</button>
+          <button class="btn sm" data-dt="0.01">0,01</button>
+          <button class="btn sm" data-dt="0.02">0,02</button>
+          <button class="btn sm" data-dt="0.03">0,03</button>
+          <button class="btn sm" data-dt="0.045">0,045 μs</button>
+        </div>
+      </div>
+
+      <div class="ctl">
+        <label>Simülasyon süresi T <b id="Tfv"></b></label>
+        <input type="range" id="Tf" min="5" max="120" step="1" value="80">
+      </div>
+
+      <div class="ctl">
+        <label>Başlangıç durumu</label>
+        <div class="seg" id="x0seg">
+          <button class="btn sm on" data-x0="0">|0⟩ (kuzey)</button>
+          <button class="btn sm" data-x0="1">|1⟩ (güney)</button>
+          <button class="btn sm" data-x0="p">|+⟩ (ekvator)</button>
+        </div>
+      </div>
+
+      <button class="btn" id="resetParams" style="width:100%">Ödevdeki değerlere dön</button>
+    </div>
+
+    <!-- BLOCH KÜRESİ -->
+    <div class="card sphere-card">
+      <h2><span class="dot"></span>Bloch küresi <span style="font-weight:500;color:var(--ink3);font-size:12.5px">(sürükleyerek döndürün)</span></h2>
+      <div class="sphere-wrap">
+        <canvas id="sphere"></canvas>
+        <div class="overlay-badge" id="badges"></div>
+      </div>
+      <div class="player">
+        <button class="btn primary" id="playBtn">▶ Oynat</button>
+        <button class="btn" id="resetBtn">⟲ Sıfırla</button>
+        <button class="btn" id="endBtn">⇥ Sona git</button>
+        <input type="range" id="scrub" min="0" max="1000" value="0">
+        <div class="tread" id="tread">t = 0,00 μs</div>
+      </div>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--acc)"></i>Euler İleri yörüngesi</span>
+        <span><i class="sw" style="background:var(--norm)"></i>Bloch vektörü x(t)</span>
+        <span><i class="sw" style="background:#ffd166"></i>Analitik denge x_ss</span>
+        <label style="display:inline-flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="autorot" checked> Otomatik dönüş</label>
+      </div>
+    </div>
+
+    <!-- DURUM PANELİ -->
+    <div class="card">
+      <h2><span class="dot"></span>Kararlılık ve geçerlilik</h2>
+      <div class="stats" id="stats"></div>
+      <div id="alertBox"></div>
+    </div>
+  </div>
+
+  <div class="plots">
+    <div class="card">
+      <h2><span class="dot"></span>Durum değişkenleri x₁(t), x₂(t), x₃(t)</h2>
+      <canvas class="plot" id="plotX"></canvas>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--x1)"></i>x₁ = ⟨σx⟩</span>
+        <span><i class="sw" style="background:var(--x2)"></i>x₂ = ⟨σy⟩</span>
+        <span><i class="sw" style="background:var(--x3)"></i>x₃ = ⟨σz⟩</span>
+        <span><i class="sw" style="background:var(--ink3)"></i>kesikli: analitik denge</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2><span class="dot"></span>Bloch vektörü normu ‖x(t)‖</h2>
+      <canvas class="plot" id="plotN"></canvas>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--norm)"></i>Euler İleri</span>
+        <span><i class="sw" style="background:var(--ref)"></i>Referans (RK4, çok küçük adım)</span>
+        <span><i class="sw" style="background:var(--bad);opacity:.4"></i>‖x‖ &gt; 1: fiziksel olarak geçersiz</span>
+      </div>
+    </div>
+  </div>
+
+  <section class="how">
+    <h2>Nasıl çalışır?</h2>
+    <p>Simülatörün arkasında dört fikir var. Her kart, ödev raporundaki bir bölüme karşılık gelir.</p>
+    <div class="how-grid">
+
+      <div class="card">
+        <h2><span class="step-no">1</span>Durum uzayı modeli: ẋ = Ax + Bu</h2>
+        <p>A matrisinin her terimi fiziksel bir anlam taşır. Değerler, yukarıdaki kaydırıcılarla canlı olarak güncellenir (birim: 1/μs).</p>
+        <div class="mat-row" id="matView"></div>
+        <div class="keychips">
+          <span><i style="background:var(--rot)"></i>Dönme (Ω, Δ): enerji korunur</span>
+          <span><i style="background:var(--damp)"></i>Sönüm (1/T₁, 1/T₂)</span>
+          <span><i style="background:var(--inp)"></i>Giriş: u = z_eq = 1</span>
+        </div>
+        <p style="margin-top:12px">Dönme terimleri ters-simetrik çiftlerdir (+Δ / −Δ, +Ω / −Ω). Tek başlarına vektörü küre yüzeyinde döndürürler. Köşegendeki sönüm terimleri ise vektörü içe, denge noktasına doğru çeker.</p>
+      </div>
+
+      <div class="card">
+        <h2><span class="step-no">2</span>Euler İleri adımı</h2>
+        <p>Türev, ileri farkla yaklaşık olarak yazılır: <code>dx/dt ≈ (x[k+1] − x[k]) / Δt</code>. Böylece her adım iki işlemden oluşur:</p>
+        <div class="flow">
+          <div class="blk a"><b>Şu anki durum</b><code>x[k]</code></div>
+          <div class="arrow">→</div>
+          <div class="blk b"><b>Adım 1 · Türev</b><code>ẋ = A·x[k] + B·u</code></div>
+          <div class="arrow">→</div>
+          <div class="blk c"><b>Adım 2 · Güncelle</b><code>x[k+1] = x[k] + Δt·ẋ</code></div>
+        </div>
+        <p>Bileşen bazında açılımı:</p>
+        <div class="eq">x₁ ← x₁ + Δt·(−x₁/T₂ − Δ·x₂)<br>x₂ ← x₂ + Δt·(Δ·x₁ − x₂/T₂ − Ω·x₃)<br>x₃ ← x₃ + Δt·(Ω·x₂ − x₃/T₁ + u/T₁)</div>
+      </div>
+
+      <div class="card">
+        <h2><span class="step-no">3</span>Neden ‖x‖ 1'i aşıyor?</h2>
+        <svg viewBox="0 0 320 180" style="width:100%;max-width:420px;display:block;margin:4px auto 8px" aria-label="Euler adımı teğet doğrultuda ilerler ve çemberin dışına çıkar">
+          <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ff5d73"/></marker>
+          <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3fd08a"/></marker></defs>
+          <circle cx="110" cy="95" r="70" fill="none" stroke="#8b7bff" stroke-width="2" stroke-dasharray="5 4"/>
+          <circle cx="110" cy="95" r="3" fill="#7d88a1"/>
+          <line x1="110" y1="95" x2="110" y2="25" stroke="#7d88a1" stroke-width="1.5"/>
+          <circle cx="110" cy="25" r="5" fill="#4f9dff"/>
+          <text x="118" y="20" font-size="12" fill="#4f9dff">x[k]</text>
+          <path d="M110,25 A70,70 0 0 1 163.6,50" fill="none" stroke="#3fd08a" stroke-width="3" marker-end="url(#ah2)"/>
+          <text x="170" y="74" font-size="11" fill="#3fd08a">gerçek yol (küre üstünde)</text>
+          <line x1="110" y1="25" x2="188" y2="25" stroke="#ff5d73" stroke-width="3" marker-end="url(#ah)"/>
+          <circle cx="190" cy="25" r="5" fill="#ff5d73"/>
+          <text x="196" y="22" font-size="12" fill="#ff5d73">x[k+1]</text>
+          <text x="196" y="38" font-size="11" fill="#ff5d73">küre dışı!</text>
+          <text x="120" y="112" font-size="11" fill="#7d88a1">‖x‖ = 1</text>
+          <text x="210" y="120" font-size="11" fill="#a9b3c9">Euler, eğri yol yerine</text>
+          <text x="210" y="135" font-size="11" fill="#a9b3c9">teğet doğrultuda</text>
+          <text x="210" y="150" font-size="11" fill="#a9b3c9">düz bir adım atar.</text>
+        </svg>
+        <p>Saf dönmede gerçek çözüm küre yüzeyinde kalır. Euler ise teğet boyunca düz bir adım atar. Pisagor bağıntısından her adımda norm büyür:</p>
+        <div class="eq">‖x[k+1]‖ = √(1 + (|ω|·Δt)²) · ‖x[k]‖ ,  |ω| = √(Ω² + Δ²)</div>
+        <p>‖x‖ &gt; 1 olan bir vektör fiziksel bir kübit durumu değildir: bazı ölçüm olasılıkları negatif ya da 1'den büyük çıkar. Sönüm bu büyümeyi ancak Δt yeterince küçükse dengeleyebilir.</p>
+      </div>
+
+      <div class="card">
+        <h2><span class="step-no">4</span>Euler İleri için kararlılık koşulu</h2>
+        <p>Ayrık sistem <code>x[k+1] = (I + Δt·A)·x[k] + Δt·B·u</code> biçimindedir. Geçiş matrisinin özdeğerleri <code>1 + λΔt</code>'dir. Simülasyonun sönmesi için hepsinin birim çember içinde kalması gerekir:</p>
+        <div class="eq">|1 + λᵢ·Δt| &lt; 1  ⇔  Δt &lt; −2·Re(λᵢ) / |λᵢ|²</div>
+        <p>Az sönümlü sistemlerde özdeğer sanal eksene çok yakındır (Re(λ) küçük, |λ| büyük). Bu yüzden izin verilen Δt çok küçüktür. Dikkat: koşul sağlansa bile ilk adımlarda ‖x‖ kısa süreliğine 1'i aşabilir. <b>Sayısal kararlılık, fiziksel geçerliliği garanti etmez.</b></p>
+        <p>Euler'in sabit noktası <code>A·x + B·u = 0</code> denklemini sağlar, yani sürekli sistemin dengesiyle aynıdır. Yöntem kararlı kaldıkça, Δt ne olursa olsun simülasyon doğru dengeye gider.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <footer>Kontrol Teorisi · Güz 2026 · Dönem ödevine eşlik eden simülatör · Birimler: zaman μs, açısal frekans rad/μs · Dış bağımlılık yoktur, tarayıcıda doğrudan açılır.</footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const TAU = 2 * Math.PI;
+  const fmt = (v, d = 4) => (Number.isFinite(v) ? v.toFixed(d).replace(".", ",") : "∞");
+  const fmtS = (v, d = 4) => (v >= 0 ? "+" : "−") + fmt(Math.abs(v), d);
+
+  // ---------- Durum ----------
+  const P = { T1: 10, T2: 6, Om: 0.5, De: 0.1, dt: 0.001, Tf: 80, x0: "0" };
+  const DEFAULTS = { ...P };
+  let sim = null;            // {t, X(Float64Array N+1 x 3), norm, maxNorm, ...}
+  let ref = null;            // referans çözüm
+  let idx = 0, playing = false, lastTs = 0;
+  let yaw = -0.6, pitch = 0.35, dragging = false, lastXY = null;
+
+  // Δt kaydırıcısı: logaritmik eşleme 0.0005 ... 0.05
+  const DT_MIN = 0.0005, DT_MAX = 0.05;
+  const sliderToDt = s => DT_MIN * Math.pow(DT_MAX / DT_MIN, s / 1000);
+  const dtToSlider = d => Math.round(1000 * Math.log(d / DT_MIN) / Math.log(DT_MAX / DT_MIN));
+
+  // ---------- Model ----------
+  function model() {
+    const Om = TAU * P.Om, De = TAU * P.De;
+    const A = [[-1 / P.T2, -De, 0], [De, -1 / P.T2, -Om], [0, Om, -1 / P.T1]];
+    const B = [0, 0, 1 / P.T1];
+    return { A, B, u: 1, Om, De };
+  }
+  function x0vec() {
+    if (P.x0 === "1") return [0, 0, -1];
+    if (P.x0 === "p") return [1, 0, 0];
+    return [0, 0, 1];
+  }
+  const f = (A, Bu, x) => [
+    A[0][0] * x[0] + A[0][1] * x[1] + A[0][2] * x[2] + Bu[0],
+    A[1][0] * x[0] + A[1][1] * x[1] + A[1][2] * x[2] + Bu[1],
+    A[2][0] * x[0] + A[2][1] * x[1] + A[2][2] * x[2] + Bu[2]];
+
+  function solve3(M, b) { // Gauss eleme, kısmi pivotlama
+    const a = M.map((r, i) => [...r, b[i]]);
+    for (let c = 0; c < 3; c++) {
+      let p = c;
+      for (let r = c + 1; r < 3; r++) if (Math.abs(a[r][c]) > Math.abs(a[p][c])) p = r;
+      [a[c], a[p]] = [a[p], a[c]];
+      for (let r = c + 1; r < 3; r++) {
+        const m = a[r][c] / a[c][c];
+        for (let k = c; k < 4; k++) a[r][k] -= m * a[c][k];
+      }
+    }
+    const x = [0, 0, 0];
+    for (let r = 2; r >= 0; r--) {
+      let s = a[r][3];
+      for (let k = r + 1; k < 3; k++) s -= a[r][k] * x[k];
+      x[r] = s / a[r][r];
+    }
+    return x;
+  }
+
+  // Karakteristik polinom kökleri (Durand–Kerner)
+  function eig3(A) {
+    const tr = A[0][0] + A[1][1] + A[2][2];
+    const m2 = (A[0][0] * A[1][1] - A[0][1] * A[1][0]) + (A[0][0] * A[2][2] - A[0][2] * A[2][0]) + (A[1][1] * A[2][2] - A[1][2] * A[2][1]);
+    const det = A[0][0] * (A[1][1] * A[2][2] - A[1][2] * A[2][1]) - A[0][1] * (A[1][0] * A[2][2] - A[1][2] * A[2][0]) + A[0][2] * (A[1][0] * A[2][1] - A[1][1] * A[2][0]);
+    const c = [1, -tr, m2, -det]; // λ³ + c1 λ² + c2 λ + c3
+    const mul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+    const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+    const div = (a, b) => { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; };
+    const poly = z => { let r = [c[0], 0]; for (let i = 1; i < 4; i++) r = [r[0] * z[0] - r[1] * z[1] + c[i], r[0] * z[1] + r[1] * z[0]]; return r; };
+    const scale = 1 + Math.max(Math.abs(c[1]), Math.abs(c[2]), Math.abs(c[3]));
+    let z = [[0.4 * scale, 0.9 * scale], [-0.7 * scale, 0.3 * scale], [0.2 * scale, -0.8 * scale]];
+    for (let it = 0; it < 500; it++) {
+      let delta = 0;
+      z = z.map((zi, i) => {
+        let den = [1, 0];
+        z.forEach((zj, j) => { if (j !== i) den = mul(den, sub(zi, zj)); });
+        const step = div(poly(zi), den);
+        delta = Math.max(delta, Math.hypot(step[0], step[1]));
+        return sub(zi, step);
+      });
+      if (delta < 1e-13) break;
+    }
+    return z.map(v => ({ re: v[0], im: Math.abs(v[1]) < 1e-9 ? 0 : v[1] }))
+            .sort((a, b) => (Math.abs(a.im) - Math.abs(b.im)) || (b.im - a.im));
+  }
+
+  function runEuler(m, dt, Tf, x0) {
+    const N = Math.min(Math.round(Tf / dt), 400000);
+    const X = new Float64Array((N + 1) * 3), nrm = new Float64Array(N + 1);
+    const Bu = m.B.map(b => b * m.u), A = m.A;
+    let x = x0.slice(), maxN = 0, firstViol = -1;
+    for (let k = 0; ; k++) {
+      X[3 * k] = x[0]; X[3 * k + 1] = x[1]; X[3 * k + 2] = x[2];
+      const n = Math.hypot(x[0], x[1], x[2]);
+      nrm[k] = n;
+      if (Number.isFinite(n) && n > maxN) maxN = n;
+      if (firstViol < 0 && n > 1.001) firstViol = k;
+      if (k === N) break;
+      const d = f(A, Bu, x);
+      x = [x[0] + dt * d[0], x[1] + dt * d[1], x[2] + dt * d[2]];
+      if (!Number.isFinite(x[0]) || Math.abs(x[0]) > 1e6) x = [1e6, 1e6, 1e6];
+    }
+    return { N, dt, X, nrm, maxN, firstViol };
+  }
+
+  function runRK4(m, Tf, x0) {
+    const h = 0.001, N = Math.round(Tf / h);
+    const Bu = m.B.map(b => b * m.u), A = m.A;
+    const nrm = new Float64Array(N + 1);
+    let x = x0.slice();
+    for (let k = 0; ; k++) {
+      nrm[k] = Math.hypot(x[0], x[1], x[2]);
+      if (k === N) break;
+      const k1 = f(A, Bu, x);
+      const k2 = f(A, Bu, x.map((v, i) => v + h / 2 * k1[i]));
+      const k3 = f(A, Bu, x.map((v, i) => v + h / 2 * k2[i]));
+      const k4 = f(A, Bu, x.map((v, i) => v + h * k3[i]));
+      x = x.map((v, i) => v + h / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+    }
+    return { N, h, nrm };
+  }
+
+  function recompute() {
+    const m = model();
+    const x0 = x0vec();
+    sim = runEuler(m, P.dt, P.Tf, x0);
+    ref = runRK4(m, P.Tf, x0);
+    sim.m = m;
+    sim.xss = solve3(m.A, m.B.map(b => -b * m.u));
+    sim.lam = eig3(m.A);
+    sim.dtCrit = Math.min(...sim.lam.map(l => -2 * l.re / (l.re * l.re + l.im * l.im)));
+    sim.rho = Math.max(...sim.lam.map(l => Math.hypot(1 + l.re * P.dt, l.im * P.dt)));
+    idx = Math.min(idx, sim.N);
+    $("scrub").max = sim.N;
+    renderInfo();
+    drawAll();
+  }
+
+  // ---------- Bilgi paneli ----------
+  function renderInfo() {
+    const s = sim, xT = [s.X[3 * s.N], s.X[3 * s.N + 1], s.X[3 * s.N + 2]];
+    const eulerStable = s.rho < 1, physOk = s.maxN <= 1.001;
+    const stable = s.lam.every(l => l.re < 0);
+    const lamRows = s.lam.map((l, i) =>
+      `<div class="k">λ${"₁₂₃"[i]}</div><div class="v">${fmtS(l.re, 4)}${l.im ? " " + (l.im > 0 ? "+" : "−") + " j" + fmt(Math.abs(l.im), 4) : ""}</div>`).join("");
+    const errRow = i => {
+      const e = Math.abs(xT[i] - s.xss[i]) / Math.max(Math.abs(s.xss[i]), 1e-12) * 100;
+      return Number.isFinite(e) && e < 1e4 ? "%" + fmt(e, 3) : "—";
+    };
+    $("stats").innerHTML = `
+      ${lamRows}
+      <div class="k">Sürekli sistem</div><div class="v" style="color:${stable ? "var(--ok)" : "var(--bad)"}">${stable ? "Asimptotik kararlı" : "Kararlı değil"}</div>
+      <div class="divider" style="grid-column:1/-1"></div>
+      <div class="k">Δt</div><div class="v">${fmt(P.dt, 4)} μs</div>
+      <div class="k">Euler kararlılık sınırı</div><div class="v">Δt &lt; ${fmt(s.dtCrit, 4)} μs</div>
+      <div class="k">max |1 + λΔt|</div><div class="v" style="color:${eulerStable ? "var(--ok)" : "var(--bad)"}">${fmt(s.rho, 5)}</div>
+      <div class="k">Adım sayısı N</div><div class="v">${s.N.toLocaleString("tr-TR")}</div>
+      <div class="divider" style="grid-column:1/-1"></div>
+      <div class="k">max ‖x(t)‖</div><div class="v" style="color:${physOk ? "var(--ok)" : "var(--bad)"}">${s.maxN > 1e5 ? "≫ 1" : fmt(s.maxN, 4)}</div>
+      <div class="k">‖x_ss‖ (analitik)</div><div class="v">${fmt(Math.hypot(...s.xss), 4)}</div>
+      <div class="k">x_ss = −A⁻¹Bu</div><div class="v">[${fmt(s.xss[0], 3)}; ${fmt(s.xss[1], 3)}; ${fmt(s.xss[2], 3)}]</div>
+      <div class="k">x(T) Euler</div><div class="v">${s.maxN > 1e5 ? "ıraksadı" : `[${fmt(xT[0], 3)}; ${fmt(xT[1], 3)}; ${fmt(xT[2], 3)}]`}</div>
+      <div class="k">% hata (x₁, x₂, x₃)</div><div class="v">${[0, 1, 2].map(errRow).join(" · ")}</div>
+      <div class="k">P(|1⟩) dengede</div><div class="v">${fmt((1 - s.xss[2]) / 2, 4)}</div>`;
+
+    let html = "";
+    if (!eulerStable) {
+      html = `<div class="alert bad"><strong>⚠ Fiziksel ihlal ve sayısal kararsızlık</strong>
+        Δt = ${fmt(P.dt, 4)} μs, kararlılık sınırı olan ${fmt(s.dtCrit, 4)} μs'nin üzerinde. Euler İleri, gerçekte sönmesi gereken salınımı her adımda büyütüyor; ‖x‖ en çok ${s.maxN > 1e5 ? "çok büyük değerlere" : fmt(s.maxN, 3) + " değerine"} ulaştı. ‖x‖ &gt; 1 olan bir Bloch vektörü gerçek bir kübit durumu değildir: bazı ölçüm olasılıkları negatif veya 1'den büyük çıkar. Hata fizikten değil, yöntemin teğet doğrultudaki düz adımından kaynaklanır.</div>`;
+    } else if (!physOk) {
+      const tv = s.firstViol * P.dt;
+      html = `<div class="alert warn"><strong>⚠ Fiziksel ihlal (Euler kararlı ama geçersiz)</strong>
+        Yöntem sayısal olarak kararlı (|1 + λΔt| &lt; 1) ve sonunda doğru dengeye gidiyor. Ancak t ≈ ${fmt(tv, 2)} μs'de ‖x‖, 1'i aşarak ${fmt(s.maxN, 4)}'e çıkıyor. Bu kısa süreli de olsa fiziksel olarak imkânsız bir durum. Sayısal kararlılık, fiziksel geçerliliği garanti etmez. Δt'yi küçültün.</div>`;
+    } else {
+      html = `<div class="alert ok"><strong>✓ Fiziksel olarak geçerli</strong>
+        Δt yeterince küçük: Bloch vektörü tüm simülasyon boyunca küre içinde kalıyor (max ‖x‖ = ${fmt(s.maxN, 4)}; eşik 1,001). Euler İleri birinci mertebe bir yöntem olduğu için norm 1'i çok az aşabilir, bu fark Δt küçüldükçe sıfıra yaklaşır.</div>`;
+    }
+    $("alertBox").innerHTML = html;
+
+    const b = [];
+    b.push(eulerStable ? `<span class="pill ok">Euler kararlı</span>` : `<span class="pill bad">Euler kararsız</span>`);
+    b.push(physOk ? `<span class="pill ok">‖x‖ ≤ 1 · geçerli</span>` :
+      `<span class="pill bad pulse">FİZİKSEL İHLAL · ‖x‖max = ${s.maxN > 1e5 ? "≫1" : fmt(s.maxN, 3)}</span>`);
+    $("badges").innerHTML = b.join("");
+
+    renderMatrix();
+  }
+
+  function renderMatrix() {
+    const m = sim.m, A = m.A;
+    const cls = (i, j) => (A[i][j] === 0 ? "zero" : i === j ? "damp" : "rot");
+    const cells = A.flat().map((v, k) => `<div class="cell ${cls(Math.floor(k / 3), k % 3)}">${fmt(v, 3)}</div>`).join("");
+    const bcells = m.B.map(v => `<div class="cell ${v ? "inp" : "zero"}">${fmt(v, 3)}</div>`).join("");
+    $("matView").innerHTML = `<span>ẋ =</span><div class="mat c3">${cells}</div><span>x +</span><div class="mat c1">${bcells}</div><span>· u</span>`;
+  }
+
+  // ---------- Çizim yardımcıları ----------
+  function fitCanvas(c) {
+    const r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    const w = Math.max(10, Math.round(r.width * dpr)), h = Math.max(10, Math.round(r.height * dpr));
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const ctx = c.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, W: r.width, H: r.height };
+  }
+  const css = v => getComputedStyle(document.body).getPropertyValue(v).trim();
+
+  function drawPlot(canvas, opts) {
+    const { ctx, W, H } = fitCanvas(canvas);
+    ctx.clearRect(0, 0, W, H);
+    const L = 46, R = 12, T = 10, Bm = 30, pw = W - L - R, ph = H - T - Bm;
+    const { yMin, yMax, Tf } = opts;
+    const X = t => L + (t / Tf) * pw;
+    const Y = v => T + (1 - (Math.max(yMin - 1, Math.min(yMax + 1, v)) - yMin) / (yMax - yMin)) * ph;
+
+    if (opts.shade) {
+      ctx.fillStyle = "rgba(255,77,94,.10)";
+      const y1 = Y(Math.min(1, yMax));
+      ctx.fillRect(L, T, pw, Math.max(0, y1 - T));
+    }
+    ctx.strokeStyle = css("--line"); ctx.lineWidth = 1;
+    ctx.fillStyle = css("--ink3"); ctx.font = "11px system-ui, sans-serif";
+    const ticks = 5;
+    for (let i = 0; i <= ticks; i++) {
+      const v = yMin + (yMax - yMin) * i / ticks, y = Y(v);
+      ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke();
+      ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillText(fmt(v, 2), L - 6, y);
+    }
+    const tstep = Tf <= 10 ? 1 : Tf <= 40 ? 5 : 10;
+    for (let t = 0; t <= Tf + 1e-9; t += tstep) {
+      const x = X(t);
+      ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, T + ph); ctx.stroke();
+      ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillText(String(t), x, T + ph + 6);
+    }
+    ctx.textAlign = "center"; ctx.fillText("Zaman (μs)", L + pw / 2, T + ph + 17);
+
+    (opts.hlines || []).forEach(h => {
+      ctx.save(); ctx.strokeStyle = h.color; ctx.setLineDash(h.dash || [5, 4]); ctx.lineWidth = h.w || 1.2;
+      ctx.beginPath(); ctx.moveTo(L, Y(h.v)); ctx.lineTo(L + pw, Y(h.v)); ctx.stroke(); ctx.restore();
+      if (h.label) { ctx.fillStyle = h.color; ctx.textAlign = "right"; ctx.textBaseline = "bottom"; ctx.fillText(h.label, L + pw - 4, Y(h.v) - 2); }
+    });
+
+    ctx.save(); ctx.beginPath(); ctx.rect(L, T, pw, ph); ctx.clip();
+    opts.series.forEach(s => {
+      const n = s.n, stride = Math.max(1, Math.floor(n / (pw * 2)));
+      const upto = s.upto == null ? n - 1 : Math.min(s.upto, n - 1);
+      ctx.strokeStyle = s.color; ctx.lineWidth = s.w || 1.6; ctx.setLineDash(s.dash || []);
+      ctx.globalAlpha = s.alpha || 1;
+      ctx.beginPath();
+      for (let k = 0; k <= upto; k += stride) {
+        const v = s.get(k); const x = X(k * s.h), y = Y(v);
+        k === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      const v = s.get(upto); ctx.lineTo(X(upto * s.h), Y(v));
+      ctx.stroke();
+      if (s.ghost && upto < n - 1) {
+        ctx.globalAlpha = 0.18; ctx.beginPath();
+        for (let k = upto; k < n; k += stride) { const x = X(k * s.h), y = Y(s.get(k)); k === upto ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    });
+    ctx.restore();
+
+    if (opts.cursorT != null) {
+      const x = X(opts.cursorT);
+      ctx.strokeStyle = css("--ink2"); ctx.setLineDash([2, 3]); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, T + ph); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+
+  function drawPlots() {
+    const s = sim, n = s.N + 1, Tf = s.N * s.dt;
+    const lim = v => Math.max(-3, Math.min(3, v));
+    let ext = 1.05;
+    if (s.maxN > 1.05) ext = Math.min(3, s.maxN * 1.05);
+    drawPlot($("plotX"), {
+      yMin: -ext, yMax: ext, Tf,
+      hlines: [0, 1, 2].map(i => ({ v: s.xss[i], color: css(["--x1", "--x2", "--x3"][i]), dash: [5, 4], w: 1 })),
+      series: [0, 1, 2].map(i => ({ n, h: s.dt, upto: idx, ghost: true, color: css(["--x1", "--x2", "--x3"][i]), get: k => lim(s.X[3 * k + i]) })),
+      cursorT: idx * s.dt
+    });
+    const yMaxN = Math.max(1.2, Math.min(3, s.maxN * 1.08));
+    drawPlot($("plotN"), {
+      yMin: 0, yMax: yMaxN, Tf, shade: true,
+      hlines: [{ v: 1, color: css("--bad"), dash: [6, 4], w: 1.4, label: "fiziksel sınır ‖x‖ = 1" }],
+      series: [
+        { n: ref.N + 1, h: ref.h, color: css("--ref"), dash: [4, 4], w: 1.4, get: k => ref.nrm[k] },
+        { n, h: s.dt, upto: idx, ghost: true, color: css("--norm"), w: 2, get: k => Math.min(5, s.nrm[k]) }
+      ],
+      cursorT: idx * s.dt
+    });
+  }
+
+  // ---------- Bloch küresi ----------
+  function proj(p, R, cx, cy) {
+    const cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const x1 = p[0] * cyw - p[1] * syw, y1 = p[0] * syw + p[1] * cyw, z1 = p[2];
+    const sy = z1 * cp - y1 * sp, depth = y1 * cp + z1 * sp;
+    return { x: cx + R * x1, y: cy - R * sy, d: depth };
+  }
+
+  function drawSphere() {
+    const c = $("sphere"); const { ctx, W, H } = fitCanvas(c);
+    ctx.clearRect(0, 0, W, H);
+    const s = sim, maxShow = 1.45;
+    const R = Math.min(W, H) * 0.29, cx = W / 2, cy = H / 2 + 14;
+    const ink3 = css("--ink3"), line = css("--line"), acc = css("--acc");
+
+    // küre gövdesi
+    const g = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);
+    g.addColorStop(0, "rgba(139,123,255,.20)"); g.addColorStop(1, "rgba(139,123,255,.04)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill();
+    ctx.strokeStyle = acc; ctx.globalAlpha = .7; ctx.lineWidth = 1.5; ctx.stroke(); ctx.globalAlpha = 1;
+
+    // ekvator ve meridyenler
+    const ring = (fn, alphaFront, alphaBack) => {
+      let prev = null;
+      for (let i = 0; i <= 120; i++) {
+        const t = i / 120 * TAU, p = proj(fn(t), R, cx, cy);
+        if (prev) {
+          ctx.strokeStyle = ink3; ctx.globalAlpha = (prev.d + p.d) / 2 > 0 ? alphaBack : alphaFront;
+          ctx.setLineDash((prev.d + p.d) / 2 > 0 ? [3, 4] : []);
+          ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+        }
+        prev = p;
+      }
+      ctx.globalAlpha = 1; ctx.setLineDash([]);
+    };
+    ctx.lineWidth = 1;
+    ring(t => [Math.cos(t), Math.sin(t), 0], .8, .35);
+    ring(t => [Math.cos(t), 0, Math.sin(t)], .45, .2);
+    ring(t => [0, Math.cos(t), Math.sin(t)], .45, .2);
+
+    // eksenler
+    const axes = [[[1.25, 0, 0], "x"], [[0, 1.25, 0], "y"], [[0, 0, 1.25], "z"]];
+    ctx.font = "600 13px system-ui, sans-serif";
+    axes.forEach(([p, lab]) => {
+      const a = proj(p.map(v => -v), R, cx, cy), b = proj(p, R, cx, cy);
+      ctx.strokeStyle = ink3; ctx.globalAlpha = .55; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.fillStyle = css("--ink2"); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(lab, b.x + (b.x - cx) * 0.06, b.y + (b.y - cy) * 0.06);
+    });
+    const n0 = proj([0, 0, 1], R, cx, cy), n1 = proj([0, 0, -1], R, cx, cy);
+    ctx.fillStyle = css("--ink"); ctx.font = "700 13px system-ui, sans-serif";
+    ctx.fillText("|0⟩", n0.x + 22, n0.y - 4); ctx.fillText("|1⟩", n1.x + 22, n1.y + 4);
+
+    // yörünge
+    const upto = Math.min(idx, s.N);
+    const stride = Math.max(1, Math.floor(s.N / 3000));
+    const clampP = k => {
+      const p = [s.X[3 * k], s.X[3 * k + 1], s.X[3 * k + 2]], n = Math.hypot(...p);
+      if (!Number.isFinite(n)) return [0, 0, maxShow];
+      return n > maxShow ? p.map(v => v / n * maxShow) : p;
+    };
+    let prev = proj(clampP(0), R, cx, cy);
+    ctx.lineWidth = 1.6;
+    for (let k = stride; k <= upto; k += stride) {
+      const p = proj(clampP(k), R, cx, cy);
+      const out = s.nrm[k] > 1.001;
+      ctx.strokeStyle = out ? css("--bad") : acc;
+      ctx.globalAlpha = 0.25 + 0.75 * (k / Math.max(1, upto)) * (p.d > 0 ? 0.6 : 1);
+      ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+      prev = p;
+    }
+    ctx.globalAlpha = 1;
+
+    // denge noktası
+    const ss = proj(s.xss, R, cx, cy);
+    ctx.fillStyle = "#ffd166"; ctx.strokeStyle = "#7a5a00"; ctx.lineWidth = 1;
+    star(ctx, ss.x, ss.y, 8, 3.6); ctx.fill(); ctx.stroke();
+
+    // başlangıç
+    const st = proj(clampP(0), R, cx, cy);
+    ctx.fillStyle = css("--x3"); ctx.beginPath(); ctx.arc(st.x, st.y, 5, 0, TAU); ctx.fill();
+
+    // anlık vektör
+    const pc = clampP(upto), tip = proj(pc, R, cx, cy), o = proj([0, 0, 0], R, cx, cy);
+    const bad = s.nrm[upto] > 1.001;
+    ctx.strokeStyle = bad ? css("--bad") : css("--norm"); ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(tip.x, tip.y); ctx.stroke();
+    const ang = Math.atan2(tip.y - o.y, tip.x - o.x);
+    ctx.beginPath(); ctx.moveTo(tip.x, tip.y);
+    ctx.lineTo(tip.x - 12 * Math.cos(ang - .4), tip.y - 12 * Math.sin(ang - .4));
+    ctx.lineTo(tip.x - 12 * Math.cos(ang + .4), tip.y - 12 * Math.sin(ang + .4)); ctx.closePath(); ctx.fill();
+    if (bad) {
+      ctx.beginPath(); ctx.arc(tip.x, tip.y, 10, 0, TAU); ctx.globalAlpha = .35; ctx.fill(); ctx.globalAlpha = 1;
+    }
+
+    if (s.maxN > maxShow) { ctx.font = "11px system-ui, sans-serif"; ctx.fillStyle = css("--bad"); ctx.textAlign = "right"; ctx.fillText("‖x‖ > 1,45 olan noktalar kenarda gösterilir", W - 12, H - 12); }
+    // alt bilgi
+    ctx.font = "12px system-ui, sans-serif"; ctx.fillStyle = css("--ink2"); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    const nv = s.nrm[upto];
+    ctx.fillText(`‖x‖ = ${nv > 1e5 ? "≫1" : fmt(nv, 4)}    P(|1⟩) = ${fmt((1 - s.X[3 * upto + 2]) / 2, 3)}`, 12, H - 12);
+  }
+  function star(ctx, x, y, r1, r2) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) { const r = i % 2 ? r2 : r1, a = -Math.PI / 2 + i * Math.PI / 5; ctx.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)); }
+    ctx.closePath();
+  }
+
+  function drawAll() {
+    if (!sim) return;
+    drawSphere(); drawPlots();
+    $("scrub").value = idx;
+    $("tread").textContent = `t = ${fmt(idx * sim.dt, 2)} / ${fmt(sim.N * sim.dt, 0)} μs`;
+  }
+
+  // ---------- Oynatma ----------
+  function loop(ts) {
+    const dtms = lastTs ? Math.min(50, ts - lastTs) : 16; lastTs = ts;
+    if (playing && sim) {
+      const per = sim.N / 12000; // tüm simülasyon ~12 s
+      idx = Math.min(sim.N, idx + Math.max(1, Math.round(per * dtms)));
+      if (idx >= sim.N) { playing = false; $("playBtn").textContent = "▶ Oynat"; }
+    }
+    if ($("autorot").checked && !dragging) yaw += 0.0025 * dtms / 16;
+    drawAll();
+    requestAnimationFrame(loop);
+  }
+
+  // ---------- Kontroller ----------
+  function syncLabels() {
+    $("T1v").textContent = fmt(P.T1, 1) + " μs";
+    $("T2v").textContent = fmt(P.T2, 1) + " μs";
+    $("Omv").textContent = fmt(P.Om, 2) + " MHz";
+    $("Dev").textContent = fmt(P.De, 2) + " MHz";
+    $("dtv").textContent = fmt(P.dt, 4) + " μs";
+    $("Tfv").textContent = P.Tf + " μs";
+  }
+  function setFromSliders(src) {
+    P.T1 = +$("T1").value; P.T2 = +$("T2").value; P.Om = +$("Om").value; P.De = +$("De").value;
+    P.Tf = +$("Tf").value; P.dt = sliderToDt(+$("dt").value);
+    $("T2note").textContent = "";
+    if (P.T2 > 2 * P.T1) {
+      P.T2 = 2 * P.T1; $("T2").value = P.T2;
+      $("T2note").textContent = "Fiziksel koşul T₂ ≤ 2T₁ gereği T₂ sınırlandı.";
+    }
+    syncLabels(); recompute();
+  }
+  ["T1", "T2", "Om", "De", "dt", "Tf"].forEach(id => $(id).addEventListener("input", () => setFromSliders(id)));
+  document.querySelectorAll("[data-dt]").forEach(b => b.addEventListener("click", () => {
+    $("dt").value = dtToSlider(+b.dataset.dt); setFromSliders("dt"); P.dt = +b.dataset.dt; syncLabels(); recompute();
+  }));
+  document.querySelectorAll("[data-x0]").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll("[data-x0]").forEach(x => x.classList.remove("on")); b.classList.add("on");
+    P.x0 = b.dataset.x0; idx = 0; recompute();
+  }));
+  $("resetParams").addEventListener("click", () => {
+    Object.assign(P, DEFAULTS);
+    $("T1").value = P.T1; $("T2").value = P.T2; $("Om").value = P.Om; $("De").value = P.De; $("Tf").value = P.Tf;
+    $("dt").value = dtToSlider(P.dt);
+    document.querySelectorAll("[data-x0]").forEach(x => x.classList.toggle("on", x.dataset.x0 === "0"));
+    $("T2note").textContent = ""; idx = 0; syncLabels(); recompute();
+  });
+  $("playBtn").addEventListener("click", () => {
+    if (idx >= sim.N) idx = 0;
+    playing = !playing; $("playBtn").textContent = playing ? "⏸ Duraklat" : "▶ Oynat";
+  });
+  $("resetBtn").addEventListener("click", () => { idx = 0; playing = false; $("playBtn").textContent = "▶ Oynat"; });
+  $("endBtn").addEventListener("click", () => { idx = sim.N; playing = false; $("playBtn").textContent = "▶ Oynat"; });
+  $("scrub").addEventListener("input", e => { idx = +e.target.value; playing = false; $("playBtn").textContent = "▶ Oynat"; });
+
+  const sph = $("sphere");
+  const pt = e => (e.touches ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : { x: e.clientX, y: e.clientY });
+  const down = e => { dragging = true; lastXY = pt(e); };
+  const move = e => {
+    if (!dragging) return; const p = pt(e);
+    yaw += (p.x - lastXY.x) * 0.01; pitch = Math.max(-1.4, Math.min(1.4, pitch + (p.y - lastXY.y) * 0.01));
+    lastXY = p; if (e.cancelable) e.preventDefault();
+  };
+  const up = () => { dragging = false; };
+  sph.addEventListener("mousedown", down); window.addEventListener("mousemove", move); window.addEventListener("mouseup", up);
+  sph.addEventListener("touchstart", down, { passive: true }); window.addEventListener("touchmove", move, { passive: false }); window.addEventListener("touchend", up);
+
+  $("themeBtn").addEventListener("click", () => {
+    document.body.classList.toggle("light");
+    $("themeBtn").textContent = document.body.classList.contains("light") ? "🌙 Koyu tema" : "☀️ Açık tema";
+  });
+  window.addEventListener("resize", drawAll);
+
+  // Başlat
+  $("dt").value = dtToSlider(P.dt);
+  syncLabels(); recompute();
+  idx = 0;
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

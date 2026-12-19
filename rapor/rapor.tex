@@ -1,0 +1,413 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setdefaultlanguage{turkish}
+\usepackage{amsmath,amssymb}
+\usepackage{icomma}
+\setmainfont{Latin Modern Roman}
+\setmonofont{DejaVu Sans Mono}[Scale=0.80]
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{graphicx,booktabs,tabularx,array,enumitem,float,caption}
+\usepackage{xcolor}
+\usepackage{fvextra}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[hidelinks,unicode]{hyperref}
+
+\definecolor{kod}{HTML}{F5F7FB}
+\definecolor{cerceve}{HTML}{C9D1E0}
+\titleformat{\section}{\Large\bfseries}{}{0pt}{}
+\titleformat{\subsection}{\large\bfseries}{}{0pt}{}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{3em}
+\setlength{\parskip}{6pt}
+\setlist{itemsep=3pt,topsep=3pt}
+\captionsetup{font=small,labelfont=bf,labelsep=colon}
+\renewcommand{\arraystretch}{1.25}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\newcommand{\ket}[1]{\lvert #1\rangle}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\us}{\,\mu\mathrm{s}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Kontrol Teorisi Dönem Ödevi}
+\fancyhead[R]{\small Sönümlü Tek Kübit}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\newcommand{\nointerchar}{\XeTeXinterchartokenstate=0\relax}
+\fvset{formatcom=\nointerchar,fontsize=\footnotesize,breaklines=true,breakanywhere=true,frame=single,rulecolor=\color{cerceve},framesep=3mm,numbers=left,numbersep=4pt,xleftmargin=5mm}
+
+\begin{document}
+
+% ----------------------------------------------------------------- KAPAK
+\begin{titlepage}
+\centering
+\vspace*{2.5cm}
+{\large KONTROL TEORİSİ\par}
+\vspace{0.4cm}
+{\large Dönem Ödevi\par}
+\vspace{1.5cm}
+{\LARGE\bfseries Sönümlü Tek Kübit:\\[4pt] LTI Modelleme ve Euler İleri Simülasyonu\par}
+\vspace{2cm}
+\begin{tabularx}{0.85\textwidth}{>{\bfseries}l Y}
+\toprule
+Ödev & Kontrol Teorisi Dönem Ödevi: LTI Dinamik Sistem Modellenmesi ve Sonlu-Farklar Yöntemi ile Simülasyonu \\
+Sistem & Sönümlü tek kübit (iki seviyeli kuantum sistem), lineer Bloch denklemleri \\
+Yöntem & Euler İleri sonlu-farklar \\
+Programlama dili & Python 3 (NumPy, Matplotlib) \\
+Ders & Kontrol Teorisi, Güz 2026 \\
+Öğrenci & Hayrunnisa Büşra Erdem, 02230201006 \\
+\bottomrule
+\end{tabularx}
+\vfill
+\end{titlepage}
+
+% ----------------------------------------------------------------- 1
+\section{1. Giriş}
+
+Bu ödevde sönümlü bir tek kübit, 3 durumlu gerçel katsayılı bir LTI sistem olarak modellenmiş ve Euler İleri yöntemiyle Python'da simüle edilmiştir. Kübit, kuantum bilgisayarların temel bilgi birimidir. Klasik bitten farkı, $\ket{0}$ ve $\ket{1}$ durumlarının süperpozisyonunda bulunabilmesidir.
+
+Gerçek bir kübit çevresinden yalıtılamaz. Enerjisini ortama verir ($T_1$ gevşemesi) ve faz bilgisini kaybeder ($T_2$ bozulması). Kübit kapılarını süren mikrodalga darbelerin tasarımı, bu sönümlü dinamiğin doğru modellenmesine bağlıdır. Bu nedenle problem doğrudan bir kontrol mühendisliği problemidir.
+
+Sistem LTI durum uzayı modellemesine iki sebeple uygundur:
+\begin{itemize}
+\item \textbf{Doğrusallık yaklaşık değil, kesindir.} Açık kuantum sistemlerini tanımlayan Lindblad ana denklemi yoğunluk matrisinde doğrusaldır. Bu yüzden ölçülebilir ortalamaların (Bloch vektörü) denklemleri de doğrusaldır.
+\item \textbf{Katsayılar gerçeldir ve zamanla değişmez.} Sürücü alanla birlikte dönen çerçevede yazıldığında $A$ matrisi sabit ve gerçel olur. Karmaşık sayı gerekmez.
+\end{itemize}
+
+Böylece derste DC motor, kütle-yay gibi sistemler için kullanılan $\dot{x} = Ax + Bu$ yapısı, özdeğer tabanlı kararlılık analizi ve sonlu-farklar çözümü, aynen bir kuantum sistemine uygulanabilmektedir.
+
+% ----------------------------------------------------------------- 2
+\section{2. Sistem Modeli ve Fiziksel Bağıntılar}
+
+\subsection{2.1 Durum değişkenleri: Bloch vektörü}
+
+Tek kübitin her durumu, Bloch küresi adı verilen birim küre içindeki bir vektörle gösterilir. Vektörün bileşenleri Pauli operatörlerinin beklenen değerleridir:
+\begin{itemize}
+\item $x_1 = \langle\sigma_x\rangle$ ve $x_2 = \langle\sigma_y\rangle$: süperpozisyonun faz bilgisi (enine bileşenler)
+\item $x_3 = \langle\sigma_z\rangle$: seviyeler arası popülasyon farkı (boylamsal bileşen)
+\end{itemize}
+
+Bu çalışmada kuantum hesaplamadaki yaygın kural kullanılmıştır: $x_3 = +1$ taban durumu $\ket{0}$ (kuzey kutbu), $x_3 = -1$ uyarılmış durum $\ket{1}$'dir. Uyarılmış seviyede bulunma olasılığı $P_1 = (1 - x_3)/2$ ile hesaplanır. Saf bir durum küre yüzeyindedir ($\norm{x} = 1$). Karışık durumlar kürenin içindedir ($\norm{x} < 1$). \textbf{$\norm{x} > 1$ olan bir vektör fiziksel bir durum değildir}, çünkü bazı ölçüm olasılıkları negatif çıkar.
+
+\subsection{2.2 Fiziksel bağıntılar}
+
+Kübit $\omega_q$ frekanslı, sürücü alan $\omega_d$ frekanslıdır. Sürücü ile birlikte dönen çerçevede Hamiltonyen şöyledir:
+\begin{equation}
+H = \frac{\hbar}{2}\left(\Omega\,\sigma_x + \Delta\,\sigma_z\right), \qquad \Delta = \omega_q - \omega_d
+\end{equation}
+
+Buradaki terimler:
+\begin{itemize}
+\item \textbf{Rabi frekansı $\Omega$:} Sürücü alanın genliğiyle orantılıdır. Vektörü $x$ ekseni etrafında döndürür ve $\ket{0}$ ile $\ket{1}$ arasında salınım (Rabi salınımı) yaratır.
+\item \textbf{Ayar kayması $\Delta$:} Sürücü frekansının kübit frekansından farkıdır. Vektörü $z$ ekseni etrafında döndürür (Larmor presesyonunun dönen çerçevedeki kalıntısı).
+\item \textbf{$T_1$ (boylamsal, enerji gevşemesi):} Kübit enerjisini ortama verir ve $x_3$, denge değeri $z_{eq}$'e döner.
+\item \textbf{$T_2$ (enine, faz bozulması):} Süperpozisyonun fazı rastgeleleşir ve $x_1$, $x_2$ sıfıra söner. Fiziksel olarak $T_2 \le 2T_1$ olmak zorundadır.
+\end{itemize}
+
+Heisenberg hareket denklemlerine Lindblad gevşeme terimleri eklenince Bloch denklemleri elde edilir:
+\begin{equation}
+\begin{aligned}
+\dot{x}_1 &= -\frac{1}{T_2}\,x_1 - \Delta\,x_2 \\
+\dot{x}_2 &= \Delta\,x_1 - \frac{1}{T_2}\,x_2 - \Omega\,x_3 \\
+\dot{x}_3 &= \Omega\,x_2 - \frac{1}{T_1}\left(x_3 - z_{eq}\right)
+\end{aligned}
+\end{equation}
+
+İlk terimler saf dönmeyi ($\boldsymbol{\omega} \times x$, $\boldsymbol{\omega} = [\Omega,\ 0,\ \Delta]^{T}$) verir. $1/T$ terimleri ise sönümü temsil eder.
+
+\subsection{2.3 Giriş tanımı ve LTI formuna geçiş}
+
+Modelin LTI sayılması için üç varsayım yapılmıştır:
+\begin{enumerate}
+\item \textbf{Dönen çerçeve ve dönen dalga yaklaşımı (RWA).} Laboratuvar çerçevesinde sürücü alan $\cos(\omega_d t)$ ile değişir ve katsayılar zamana bağlıdır. Sürücü ile birlikte dönen çerçeveye geçilip GHz mertebesindeki hızlı terimler ($2\omega_d$) ihmal edilince katsayılar sabitlenir. Bu yaklaşım $\Omega \ll \omega_q$ iken geçerlidir: süperiletken kübitlerde $\Omega/2\pi \approx$ MHz, $\omega_q/2\pi \approx$ GHz olduğundan sağlanır.
+\item \textbf{$\Omega$ ve $\Delta$ sabit parametredir, $A$ matrisinin içindedir.} Sürücü genliği $\Omega$ giriş olarak alınsaydı denklemlerde $\Omega\cdot x_3$ ve $\Omega\cdot x_2$ çarpımları oluşurdu. Bu, giriş ile durumun çarpıldığı iki-doğrusal (bilinear) bir sistem verir ve LTI değildir. Bu nedenle sürücü ``sabit genlikli, sürekli açık'' kabul edilmiştir.
+\item \textbf{Giriş $u$, sabit gevşeme terimidir.} Üçüncü denklemdeki $z_{eq}/T_1$ terimi durumdan bağımsızdır. Bu terim $B u$ biçiminde yazılır: $u = z_{eq}$ (ortamın termal denge polarizasyonu), $B = [0,\ 0,\ 1/T_1]^{T}$. Düşük sıcaklıkta $z_{eq} \approx 1$ alınır ve $t \ge 0$ için basamak giriş olarak uygulanır.
+\end{enumerate}
+
+Bu giriş, DC motordaki gerilim gibi serbestçe ayarlanan bir kontrol sinyali değildir. Sistemi dengeye çeken dış kaynak etkisidir. Aynı model, kaydırılmış durum değişkeni $e = x - x_{ss}$ tanımlanarak girişsiz biçimde de yazılabilir: $\dot{e} = A e$. İki gösterim eşdeğerdir. Bu çalışmada örnek ödevle uyumlu olması için $\dot{x} = Ax + Bu$ biçimi kullanılmıştır.
+
+\subsection{2.4 Parametreler}
+
+$T_1$ ve $T_2$, süperiletken kübitlerde gözlenen mikrosaniye mertebesinde seçilmiştir. Rabi frekansı, salınımların grafikte ayrı ayrı görülebilmesi için düşük tutulmuştur. Zaman birimi mikrosaniye ($\mu$s), açısal frekans birimi rad/$\mu$s'dir.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{l c l l Y}
+\toprule
+\textbf{Parametre} & \textbf{Sembol} & \textbf{Değer} & \textbf{Birim} & \textbf{Açıklama} \\
+\midrule
+Boylamsal gevşeme süresi & $T_1$ & 10 & $\mu$s & Enerji kaybı zaman sabiti \\
+Enine bozulma süresi & $T_2$ & 6 & $\mu$s & Faz kaybı zaman sabiti ($T_2 \le 2T_1$ sağlanır) \\
+Rabi açısal frekansı & $\Omega$ & $2\pi\cdot 0{,}5 = 3{,}1416$ & rad/$\mu$s & Sürücü alan şiddeti ($f_R = 0{,}5$ MHz) \\
+Ayar kayması & $\Delta$ & $2\pi\cdot 0{,}1 = 0{,}6283$ & rad/$\mu$s & Sürücü ile kübit frekans farkı (0,1 MHz) \\
+Termal denge polarizasyonu & $z_{eq} = u$ & 1 & boyutsuz & Basamak giriş ($t \ge 0$) \\
+Başlangıç durumu & $x(0)$ & $[0,\ 0,\ 1]^{T}$ & boyutsuz & Taban durumu $\ket{0}$ \\
+\bottomrule
+\end{tabularx}
+\caption{Fiziksel ve simülasyon parametreleri.}
+\end{table}
+
+% ----------------------------------------------------------------- 3
+\section{3. Durum Denklemleri (State-Space)}
+
+\subsection{3.1 Matris formu}
+
+Bloch denklemleri $\dot{x} = Ax + Bu$, $y = Cx$ biçiminde yazılır. Durum vektörü $x = [x_1,\ x_2,\ x_3]^{T}$, giriş $u = z_{eq}$, çıkış $y = x_3 = \langle\sigma_z\rangle$'dir.
+\begin{equation}
+\frac{d}{dt}\begin{bmatrix} x_1 \\ x_2 \\ x_3 \end{bmatrix} =
+\begin{bmatrix} -1/T_2 & -\Delta & 0 \\ \Delta & -1/T_2 & -\Omega \\ 0 & \Omega & -1/T_1 \end{bmatrix}
+\begin{bmatrix} x_1 \\ x_2 \\ x_3 \end{bmatrix} +
+\begin{bmatrix} 0 \\ 0 \\ 1/T_1 \end{bmatrix} u,
+\qquad
+y = \begin{bmatrix} 0 & 0 & 1 \end{bmatrix} x
+\end{equation}
+
+Sayısal parametreler yerleştirildiğinde:
+\begin{equation}
+A = \begin{bmatrix} -0{,}1667 & -0{,}6283 & 0 \\ 0{,}6283 & -0{,}1667 & -3{,}1416 \\ 0 & 3{,}1416 & -0{,}1000 \end{bmatrix},
+\quad
+B = \begin{bmatrix} 0 \\ 0 \\ 0{,}1 \end{bmatrix},
+\quad
+C = \begin{bmatrix} 0 & 0 & 1 \end{bmatrix},
+\quad D = 0
+\end{equation}
+
+$A$ matrisinin yapısı fiziksel anlam taşır. Köşegen dışındaki $\pm\Delta$ ve $\pm\Omega$ terimleri ters-simetrik olduğundan saf dönmeyi (enerji korunumu) temsil eder. Köşegendeki $-1/T$ terimleri ise sönümdür.
+
+\subsection{3.2 Özdeğerler ve kararlılık}
+
+Karakteristik denklem $\det(\lambda I - A) = 0$ çözülür:
+\begin{equation}
+\lambda^3 + 0{,}4333\,\lambda^2 + 10{,}3255\,\lambda + 1{,}6872 = 0
+\end{equation}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{l l l}
+\toprule
+\textbf{Özdeğer} & \textbf{Değer} & \textbf{Anlamı} \\
+\midrule
+$\lambda_1$ & $-0{,}1641$ & Salınımsız sönen mod (zaman sabiti $\approx 6{,}1\us$) \\
+$\lambda_{2,3}$ & $-0{,}1346 \pm j\,3{,}2036$ & Sönümlü Rabi salınımı (zarf zaman sabiti $\approx 7{,}4\us$) \\
+\bottomrule
+\end{tabular}
+\caption{$A$ matrisinin özdeğerleri.}
+\end{table}
+
+Tüm özdeğerler sol yarı düzlemdedir ($\mathrm{Re}(\lambda) < 0$). Bu nedenle sistem \textbf{asimptotik kararlıdır}. Karmaşık eşlenik çiftin sanal kısmı, etkin Rabi frekansına eşittir: $\sqrt{\Omega^2 + \Delta^2} = \sqrt{9{,}8696 + 0{,}3948} = 3{,}2036$ rad/$\mu$s. Buna karşılık gelen salınım periyodu $2\pi/3{,}2036 \approx 1{,}96\us$'dir.
+
+Sönüm terimleri kaldırılırsa ($T_1, T_2 \to \infty$) özdeğerler $0$ ve $\pm j\,3{,}2036$ olur. Bu durumda sistem yalnızca marjinal kararlıdır ve vektör küre yüzeyinde sonsuza kadar döner. Kararlılığı sağlayan, kübitin çevreyle etkileşimidir.
+
+\subsection{3.3 Analitik denge noktası}
+
+Dengede $\dot{x} = 0$ olduğundan $x_{ss} = -A^{-1}Bu$ elde edilir. Denklemler elle çözülünce kapalı biçim bulunur:
+\begin{equation}
+x_{3,ss} = \frac{1 + \Delta^2 T_2^2}{1 + \Delta^2 T_2^2 + \Omega^2 T_1 T_2}\, z_{eq},
+\qquad
+x_{2,ss} = -\frac{\Omega T_2}{1 + \Delta^2 T_2^2}\, x_{3,ss},
+\qquad
+x_{1,ss} = -\Delta T_2\, x_{2,ss}
+\end{equation}
+
+Sayısal değerler $x_{ss} = [0{,}116995;\ -0{,}031034;\ 0{,}025045]^{T}$ ve $\norm{x_{ss}} = 0{,}1236$'dır. Denge noktası kürenin merkezine yakındır: güçlü sürücü ($\Omega^2 T_1 T_2 = 592 \gg 1$) kübiti ``doymuş'' hale getirir ve $P_1 = (1 - 0{,}025045)/2 = 0{,}4875$ olur. Yani kübit iki seviye arasında neredeyse eşit olasılıkla bulunur.
+
+\subsection{3.4 Transfer fonksiyonu}
+
+$G(s) = C(sI - A)^{-1}B$ ifadesi girişi ($z_{eq}$) çıkışa ($\langle\sigma_z\rangle$) bağlar:
+\begin{equation}
+G(s) = \frac{Y(s)}{U(s)} = \frac{0{,}1\,s^2 + 0{,}03333\,s + 0{,}04226}{s^3 + 0{,}4333\,s^2 + 10{,}3255\,s + 1{,}6872}
+\end{equation}
+
+DC kazanç $G(0) = 0{,}04226 / 1{,}6872 = 0{,}025045$'tir. Bu değer $x_{3,ss}$ ile aynıdır ve iki hesabın tutarlı olduğunu doğrular.
+
+% ----------------------------------------------------------------- 4
+\section{4. Sonlu-Farklar Yöntemi (Euler İleri)}
+
+\subsection{4.1 Yöntemin tanımı}
+
+Euler İleri yönteminde türev, ileri fark eşdeğeriyle yaklaşık olarak ifade edilir. Bu ifade durum denklemine uygulanınca özyinelemeli güncelleme kuralı elde edilir:
+\begin{equation}
+\frac{dx}{dt} \approx \frac{x[k+1] - x[k]}{\Delta t}
+\quad\Longrightarrow\quad
+x[k+1] = x[k] + \Delta t\,\big(A\,x[k] + B\,u[k]\big)
+\end{equation}
+
+Her adım iki işlemden oluşur. Adım 1'de türev $\dot{x}[k] = A\,x[k] + B\,u[k]$ hesaplanır. Adım 2'de durum $x[k+1] = x[k] + \Delta t\cdot\dot{x}[k]$ ile güncellenir.
+
+\subsection{4.2 Her durum değişkeni için özyinelemeli denklemler}
+
+\begin{equation}
+\begin{aligned}
+x_1[k+1] &= x_1[k] + \Delta t\left(-\frac{1}{T_2}\,x_1[k] - \Delta\,x_2[k]\right) \\
+x_2[k+1] &= x_2[k] + \Delta t\left(\Delta\,x_1[k] - \frac{1}{T_2}\,x_2[k] - \Omega\,x_3[k]\right) \\
+x_3[k+1] &= x_3[k] + \Delta t\left(\Omega\,x_2[k] - \frac{1}{T_1}\,x_3[k] + \frac{1}{T_1}\,u[k]\right)
+\end{aligned}
+\end{equation}
+
+Çıkış her adımda $y[k] = x_3[k]$ ile okunur. Euler İleri yönteminin sabit noktası, $x = x + \Delta t\,(Ax + Bu)$ eşitliğinden $Ax + Bu = 0$ olarak bulunur. Bu, sürekli sistemin denge noktasıyla aynıdır. Yöntem kararlı kaldığı sürece simülasyon, $\Delta t$'den bağımsız olarak doğru dengeye yakınsar.
+
+\subsection{4.3 Euler İleri için kararlılık koşulu}
+
+Ayrık sistemin geçiş matrisi $I + \Delta t\,A$'dır ve özdeğerleri $1 + \lambda\Delta t$'dir. Simülasyonun sönmesi için bu özdeğerlerin birim çember içinde olması gerekir:
+\begin{equation}
+\lvert 1 + \lambda_i \Delta t\rvert < 1 \quad \forall i
+\quad\Longleftrightarrow\quad
+\Delta t < \frac{-2\,\mathrm{Re}(\lambda_i)}{\lvert\lambda_i\rvert^2}
+\end{equation}
+
+En kısıtlayıcı özdeğer Rabi çiftidir ($\lambda = -0{,}1346 \pm j\,3{,}2036$). Buradan \textbf{$\Delta t < 0{,}0262\us$} sınırı elde edilir. Bu sınır sönümün zayıf, salınımın hızlı olmasından kaynaklanır: özdeğer sanal eksene yakın olduğundan küçük bir $\Delta t$ bile onu birim çemberin dışına itebilir.
+
+Kararlılık koşulu sağlansa bile fiziksel geçerlilik garanti değildir. Sönüm olmadan Euler İleri, saf dönmede her adımda normu sabit bir oranla büyütür:
+\begin{equation}
+\norm{x[k+1]} = \sqrt{1 + \left(\lvert\boldsymbol{\omega}\rvert\,\Delta t\right)^2}\;\norm{x[k]} > \norm{x[k]}
+\end{equation}
+
+Simülasyonun başında vektör küre yüzeyinde ($\norm{x} = 1$) olduğu ve sönüm henüz etkili olmadığı için bu büyüme normu kısa bir süre 1'in üzerine çıkarabilir.
+
+\subsection{4.4 Simülasyon parametreleri}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{0.9\textwidth}{l Y}
+\toprule
+\textbf{Parametre} & \textbf{Değer} \\
+\midrule
+Zaman adımı & $\Delta t = 0{,}001\us$ \\
+Toplam süre & $T = 80\us$ (en yavaş zarf zaman sabitinin, $7{,}4\us$, yaklaşık 11 katı; geçici rejim tamamen söner) \\
+Adım sayısı & $N = 80\,000$ \\
+Başlangıç koşulu & $x(0) = [0,\ 0,\ 1]^{T}$ (taban durumu $\ket{0}$) \\
+Giriş & $u = z_{eq} = 1$ ($t \ge 0$, basamak) \\
+$\Delta t$ karşılaştırması & $0{,}001$ · $0{,}01$ · $0{,}02$ · $0{,}03\us$ (her biri $40\us$) \\
+Analitik denge & $x_{ss} = [0{,}116995;\ -0{,}031034;\ 0{,}025045]^{T}$ \\
+\bottomrule
+\end{tabularx}
+\caption{Simülasyon ayarları.}
+\end{table}
+
+% ----------------------------------------------------------------- 5
+\section{5. Python Kodu}
+
+Aşağıdaki kod Python 3 ile doğrudan çalışır. Yalnızca NumPy ve Matplotlib kullanır ve çalıştığı klasöre \texttt{kubit\_bloch\_euler.png} grafik dosyasını kaydeder. Euler döngüsü ve kararlılık analizi dışında, sonuçları doğrulamak için özdeğer ayrışımıyla hesaplanan tam çözüm de referans olarak eklenmiştir. Kod, çalıştırılan \texttt{kubit\_bloch\_euler.py} dosyasından birebir alınmıştır.
+
+\VerbatimInput{../kod/kubit_bloch_euler.py}
+
+% ----------------------------------------------------------------- 6
+\section{6. Kod Açıklaması}
+
+Kod, rapordaki bölümlerle aynı sırayı izleyen altı bloktan oluşur.
+\begin{enumerate}
+\item \textbf{Fiziksel parametreler.} $T_1$, $T_2$, $\Omega$, $\Delta$ ve giriş $z_{eq}$ tanımlanır. Frekanslar $2\pi f$ ile rad/$\mu$s birimine çevrilir. \texttt{assert} satırı, $T_2 \le 2T_1$ fiziksel koşulu sağlanmazsa programı durdurur.
+\item \textbf{Durum uzayı matrisleri ve özdeğerler.} $A$, $B$ ve $C$ matrisleri Bölüm 3.1'deki gibi kurulur. \texttt{np.linalg.eigvals(A)} özdeğerleri hesaplar. Tüm reel kısımlar negatifse sistemin asimptotik kararlı olduğu yazdırılır.
+\item \textbf{Analitik denge noktası.} $x_{ss} = -A^{-1}Bu$ ifadesi, ters matris alınmadan \texttt{np.linalg.solve(A, B)} ile hesaplanır. Bu yol sayısal olarak daha güvenilirdir.
+\item \textbf{Euler İleri döngüsü.} \texttt{euler\_ileri} fonksiyonu $N = T/\Delta t$ adım için önce türevi ($A\,x[k] + B\,u$), sonra yeni durumu ($x[k] + \Delta t\cdot\dot{x}[k]$) hesaplar. Sonuçlar $N+1$ satırlık \texttt{X} dizisinde saklanır. Ardından her adımda norm $\norm{x} = \sqrt{x_1^2 + x_2^2 + x_3^2}$ ve çıkış $y = Cx$ hesaplanır. Son durum analitik dengeyle karşılaştırılır ve yüzde hata terminale yazdırılır.
+\item \textbf{Tam çözüm ve $\Delta t$ etkisi.} Doğrulama için tam çözüm, özdeğer ayrışımı $A = V\Lambda V^{-1}$ ile $x(t) = x_{ss} + V e^{\Lambda t} V^{-1}(x_0 - x_{ss})$ formülünden hesaplanır. Sonra kararlılık sınırı $\Delta t < -2\,\mathrm{Re}(\lambda)/\lvert\lambda\rvert^2$ bulunur. Dört farklı $\Delta t$ için simülasyon tekrarlanır. Her biri için en büyük norm ve en büyük $\lvert 1 + \lambda\Delta t\rvert$ değeri yazdırılır. Normu 1,001'i aşan durumlar ``FIZIKSEL IHLAL'' olarak etiketlenir.
+\item \textbf{Grafikler.} $2\times 2$ bir figür çizilir:
+  \begin{itemize}
+  \item (a) Üç durum değişkeninin zaman yanıtı. Kesikli çizgiler analitik denge değerleridir.
+  \item (b) $x_2$–$x_3$ faz düzlemi. Birim çember Bloch küresinin sınırıdır, yeşil nokta başlangıç, kırmızı yıldız analitik dengedir.
+  \item (c) Norm $\norm{x(t)}$. Kesikli çizgi fiziksel sınır olan 1'dir.
+  \item (d) Dört $\Delta t$ değeri ve tam çözüm için norm. Kırmızı gölgeli bölge fiziksel olarak geçersiz bölgedir ($\norm{x} > 1$).
+  \end{itemize}
+  Figür \texttt{kubit\_bloch\_euler.png} olarak kaydedilir.
+\end{enumerate}
+
+% ----------------------------------------------------------------- 7
+\section{7. Simülasyon Sonuçları ve Yorum}
+
+Euler İleri simülasyonu $\Delta t = 0{,}001\us$ ile analitik dengeye \%0,1'in altında hatayla yakınsamıştır. $\Delta t = 0{,}03\us$'de ise yöntem kararlılığını kaybetmiş ve Bloch vektörünün normunu 2,17'ye çıkarmıştır. Bu değer fiziksel olarak imkânsızdır.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{sekiller/kubit_bloch_euler.png}
+\caption{Simülasyon sonuçları. (a) Durum değişkenlerinin zaman yanıtı, (b) $x_2$–$x_3$ faz düzlemi, (c) Bloch vektörü normu, (d) farklı $\Delta t$ değerlerinde norm ve fiziksel sınır.}
+\end{figure}
+
+\subsection{7.1 Denge değerleri}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{l r r r}
+\toprule
+\textbf{Durum} & \textbf{Analitik $x_{ss}$} & \textbf{Simülasyon $x(80\us)$} & \textbf{Yüzde hata} \\
+\midrule
+$x_1 = \langle\sigma_x\rangle$ & $0{,}116995$ & $0{,}116993$ & \%0,0012 \\
+$x_2 = \langle\sigma_y\rangle$ & $-0{,}031034$ & $-0{,}031004$ & \%0,0969 \\
+$x_3 = \langle\sigma_z\rangle$ & $0{,}025045$ & $0{,}025053$ & \%0,0291 \\
+\bottomrule
+\end{tabular}
+\caption{Analitik ve simülasyon denge değerleri ($\Delta t = 0{,}001\us$).}
+\end{table}
+
+$x_2$'deki yüzde hatanın görece yüksek olması, değerin küçük olmasından kaynaklanır. Mutlak fark yalnızca $3\cdot 10^{-5}$'tir. Euler İleri'nin sabit noktası sürekli sistemin dengesiyle aynı olduğundan (Bölüm 4.2) bu fark, $80\us$ sonunda henüz tamamen sönmemiş geçici rejimden gelir. Daha uzun bir simülasyonda hata sıfıra gider.
+
+\subsection{7.2 Kararlılık ve dinamik davranış}
+
+Şekil 1(a)'da üç durum değişkeni yaklaşık $1{,}96\us$ periyotla salınır ve zarfı yaklaşık $7{,}4\us$ zaman sabitiyle söner. Bu, özdeğerlerden öngörülen davranışla birebir uyumludur. Fiziksel olarak kübit $\ket{0}$ ile $\ket{1}$ arasında Rabi salınımı yapar. $x_3$ ilk yarım periyotta $+1$'den yaklaşık $-0{,}8$'e iner, yani kübit neredeyse tamamen uyarılır. $T_1$ ve $T_2$ süreçleri salınımı zamanla söndürür.
+
+Şekil 1(b)'deki faz düzleminde yörünge, küre yüzeyindeki başlangıç noktasından analitik denge noktasına içe doğru bir spiral çizer. Bu, karmaşık eşlenik özdeğer çiftinin (kararlı odağın) tipik görüntüsüdür. Şekil 1(c)'de norm 1'den 0,1236'ya monoton olmayan biçimde azalır. Fiziksel anlamı, kübitin saf bir durumdan karışık bir duruma geçmesi ve kuantum bilgisini çevreye kaybetmesidir.
+
+\subsection{7.3 $\Delta t$'nin fiziksel geçerliliğe etkisi}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{c c c c c Y}
+\toprule
+$\Delta t$ & En büyük & Euler & Rabi modunun & En büyük & \textbf{Sonuç} \\
+($\mu$s) & $\lvert 1+\lambda\Delta t\rvert$ & kararlı mı? & sayısal sönüm hızı$^{*}$ & $\norm{x}$ & \\
+\midrule
+0,001 & 0,9999 & Evet & 0,129/$\mu$s & 1,0002 & Geçerli \\
+0,01 & 0,9992 & Evet & 0,083/$\mu$s & 1,0070 & Geçici fiziksel ihlal \\
+0,02 & 0,9994 & Evet & 0,032/$\mu$s & 1,0204 & Geçici ihlal, sönüm 4 kat yavaş \\
+0,03 & 1,0006 & Hayır & $-$0,020/$\mu$s (büyüme) & 2,1685 & Iraksama \\
+\bottomrule
+\multicolumn{6}{l}{\footnotesize $^{*}$ Gerçek (sürekli sistem) değer: 0,135/$\mu$s.}
+\end{tabularx}
+\caption{Zaman adımının kararlılık ve fiziksel geçerlilik üzerindeki etkisi (her simülasyon $40\us$).}
+\end{table}
+
+Tablodan üç sonuç çıkar:
+\begin{itemize}
+\item \textbf{Sayısal kararlılık fiziksel geçerliliği garanti etmez.} $\Delta t = 0{,}01$ ve $0{,}02\us$, $\lvert 1 + \lambda\Delta t\rvert < 1$ koşulunu sağlar ve simülasyon sonunda doğru dengeye gider. Ancak ilk adımlarda normu 1'in üzerine çıkarır. Bunun nedeni, Euler'in saf dönmede normu her adımda $\sqrt{1 + (\lvert\boldsymbol{\omega}\rvert\Delta t)^2}$ katı büyütmesidir (Bölüm 4.3). Başlangıçta sönüm terimleri sıfıra yakın olduğundan bu büyüme dengelenmez.
+\item \textbf{Euler İleri, sönümü yapay olarak azaltır.} $\Delta t$ büyüdükçe Rabi modunun sayısal sönüm hızı düşer: $\Delta t = 0{,}02\us$'de gerçek değerin dörtte birine iner. Şekil 1(d)'de turuncu eğrinin çok yavaş sönmesi bunu gösterir. Bu yüzden simülasyondan okunan $T_2$ değeri gerçek değerden uzun çıkar.
+\item \textbf{Sınır aşılınca yöntem ıraksar.} $\Delta t = 0{,}03\us$, hesaplanan sınır olan $0{,}0262\us$'nin üzerindedir. Simülasyon fiziksel olarak tamamen sönmesi gereken bir salınımı büyütür ve norm $40\us$'de 2,17'ye ulaşır. Bu durumda ``olasılıklar'' negatif ya da 1'den büyük çıkar.
+\end{itemize}
+
+$\Delta t = 0{,}001\us$'de bile en büyük norm 1,0002'dir. Tam çözümün en büyük normu ise tam olarak 1'dir. Bu fark, Euler'in birinci mertebe yöntem olmasının kaçınılmaz sonucudur ve $\Delta t$ küçültüldükçe sıfıra yaklaşır. İhlal eşiği bu nedenle 1,001 olarak alınmıştır. Euler ile tam çözüm arasındaki en büyük mutlak fark $1{,}4\cdot 10^{-2}$'dir. Bu fark esas olarak ilk salınımlarda biriken sönüm ve faz hatasından gelir.
+
+Aynı ihlal, ödeve eşlik eden etkileşimli simülatörde de gözlenmiştir (Şekil 2). Simülatörde $\Delta t = 0{,}03\us$ seçilip simülasyon $80\us$ boyunca çalıştırıldığında norm $4{,}66$'ya ulaşır ve uyarılmış seviye olasılığı $P(\ket{1}) = -0{,}585$ gibi fiziksel olarak anlamsız bir değer alır.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{sekiller/simulator_ihlal.png}
+\caption{Etkileşimli simülatörde $\Delta t = 0{,}03\us$, $T = 80\us$ için ``FİZİKSEL İHLAL'' durumu. Euler İleri yörüngesi Bloch küresinin dışına taşar; sağdaki panel kararlılık sınırını ($\Delta t < 0{,}0262\us$) ve $\lvert 1+\lambda\Delta t\rvert = 1{,}00059 > 1$ değerini gösterir.}
+\end{figure}
+
+\subsection{7.4 Genel çıkarımlar}
+
+\begin{itemize}
+\item Sönümlü tek kübit, dönen çerçevede gerçel katsayılı, asimptotik kararlı 3. dereceden bir LTI sistemdir. Durum uzayı analizi (özdeğerler, denge, transfer fonksiyonu) doğrudan uygulanabilmiştir.
+\item Az sönümlü ve hızlı salınımlı sistemlerde Euler İleri yönteminin $\Delta t$ sınırı, özdeğerin sanal eksene yakınlığıyla belirlenir. Bu çalışmada sınır $0{,}0262\us$'dir. Fiziksel geçerlilik için bunun en az 10 kat altında bir adım gerekir.
+\item Uzun süreli kuantum simülasyonlarında Euler İleri yerine 4. mertebe Runge-Kutta veya tam ayrıklaştırma $x[k+1] = e^{A\Delta t}x[k] + \dots$ tercih edilmelidir. Bu yöntemler normu ve sönüm hızını çok daha iyi korur.
+\end{itemize}
+
+% ----------------------------------------------------------------- 8
+\section{8. Kaynaklar}
+
+\begin{enumerate}
+\item Ogata, K. (2010). \textit{Modern Control Engineering} (5. baskı). Prentice Hall.
+\item Nise, N. S. (2019). \textit{Control Systems Engineering} (8. baskı). Wiley.
+\item Nielsen, M. A. ve Chuang, I. L. (2010). \textit{Quantum Computation and Quantum Information} (10. yıl baskısı). Cambridge University Press.
+\item Bloch, F. (1946). Nuclear induction. \textit{Physical Review}, 70(7--8), 460--474.
+\item Krantz, P., Kjaergaard, M., Yan, F., Orlando, T. P., Gustavsson, S. ve Oliver, W. D. (2019). A quantum engineer's guide to superconducting qubits. \textit{Applied Physics Reviews}, 6(2), 021318.
+\item Breuer, H.-P. ve Petruccione, F. (2002). \textit{The Theory of Open Quantum Systems}. Oxford University Press.
+\item Allen, L. ve Eberly, J. H. (1975). \textit{Optical Resonance and Two-Level Atoms}. Wiley.
+\item Chapra, S. C. ve Canale, R. P. (2015). \textit{Numerical Methods for Engineers} (7. baskı). McGraw-Hill.
+\item University of Michigan, Carnegie Mellon University ve University of Detroit Mercy. \textit{Control Tutorials for MATLAB and Simulink: System Analysis}. \url{https://ctms.engin.umich.edu/CTMS/index.php?example=Introduction&section=SystemAnalysis}
+\item Kontrol Teorisi ders notları, Güz 2026: Ders Notu 2 (Mühendislikte Sistemler ve Sistem Modelleme), Ders Notu 3 (LZD Sistemlerde Matematiksel Modelleme), Ders Notu 4 (Laplace Dönüşümü ve Transfer Fonksiyonu).
+\end{enumerate}
+
+\end{document}
